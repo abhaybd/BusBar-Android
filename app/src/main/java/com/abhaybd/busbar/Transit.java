@@ -29,10 +29,12 @@ final class Transit {
 
     record Stop(String id, String name, Point point, String feed) {}
 
-    record SavedStop(Stop stop, String label, Set<String> hiddenRoutes) {
+    record SavedStop(Stop stop, String nickname, Set<String> hiddenRoutes) {
         SavedStop {
             hiddenRoutes = Collections.unmodifiableSet(new LinkedHashSet<>(hiddenRoutes));
         }
+
+        String label() { return nickname.isEmpty() ? stop.name() : nickname; }
     }
 
     record Arrival(String route, String headsign, Instant scheduled, Instant estimated) {
@@ -58,7 +60,7 @@ final class Transit {
         }
     }
 
-    static String shortName(String name) {
+    static String legacyDefaultLabel(String name) {
         String label = name.split("[(,–-]", 2)[0].trim();
         if (label.isEmpty()) label = name;
         int length = Math.min(16, label.codePointCount(0, label.length()));

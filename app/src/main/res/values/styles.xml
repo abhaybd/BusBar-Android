@@ -1,10 +1,36 @@
-<resources>
-    <style name="Theme.BusBar" parent="android:style/Theme.Material.NoActionBar">
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.BusBar" parent="Theme.BusBar.Light" />
+
+    <style name="Theme.BusBar.Light" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans-serif</item>
-        <item name="android:colorAccent">#CCF583</item>
-        <item name="android:windowBackground">#111518</item>
+        <item name="android:colorAccent">#415B9B</item>
+        <item name="android:windowBackground">?attr/busbarSurface</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
+        <item name="busbarSurface">#FAF9FF</item>
+        <item name="busbarPanel">#EDF0F9</item>
+        <item name="busbarTonal">#E0E8FF</item>
+        <item name="busbarOnTonal">#1B2B50</item>
+        <item name="busbarText">#191C25</item>
+        <item name="busbarMuted">#4D556A</item>
+        <item name="busbarOnPrimary">#FFFFFF</item>
+    </style>
+
+    <style name="Theme.BusBar.Dark" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:colorAccent">#B6C6FF</item>
+        <item name="android:windowBackground">?attr/busbarSurface</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
+        <item name="busbarSurface">#141720</item>
+        <item name="busbarPanel">#222634</item>
+        <item name="busbarTonal">#2A3656</item>
+        <item name="busbarOnTonal">#DEE6FF</item>
+        <item name="busbarText">#E5E7F0</item>
+        <item name="busbarMuted">#BFC7DB</item>
+        <item name="busbarOnPrimary">#172749</item>
     </style>
 </resources>

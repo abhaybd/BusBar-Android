@@ -21,6 +21,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 4. Tap **Enable** under **Arrival notification** and allow notifications when Android asks. Use **Pause** in the notification to stop tracking. To resume tracking after a reboot, turn on **Resume after restart** in Settings.
 5. Tap **Add widget** or select **BusBar** from your launcher’s widget picker.
 
+Choose **Settings → Appearance** to use System, Light, or Dark for both the app and the widget.
+
 TigerTransit departures are scheduled. Transitland departures display live predictions where the feed provides them. Live tracking attempts to refresh about every 45 seconds while Android allows it. Android can defer refreshes during sleep and allows users to swipe away the ongoing notification on unlocked devices starting with Android 14. The widget shows an absolute departure time. When live tracking is off, Android schedules widget updates at intervals of at least 15 minutes. Tap the widget to open BusBar and use **Refresh** to fetch departures immediately.
 
 The Android location grant is optional. BusBar uses it while the app is open and can continue using it during live tracking started from the app. After a reboot, open BusBar to resume live location updates. A nearby Transitland search sends the search coordinates to Transitland. Saved stops, the last location, and the API key are stored in private app storage.

@@ -117,15 +117,15 @@ final class ArrivalStore {
 
     void add(Stop stop) {
         if (stops.containsKey(stop.id())) return;
-        stops.put(stop.id(), new SavedStop(stop, Transit.shortName(stop.name()), Collections.emptySet()));
+        stops.put(stop.id(), new SavedStop(stop, "", Collections.emptySet()));
         saveStops();
         changedData();
     }
 
-    void edit(String id, String label, Set<String> hiddenRoutes) {
+    void edit(String id, String nickname, Set<String> hiddenRoutes) {
         SavedStop previous = stops.get(id);
         if (previous == null) return;
-        stops.put(id, new SavedStop(previous.stop(), label.trim(), hiddenRoutes));
+        stops.put(id, new SavedStop(previous.stop(), nickname.trim(), hiddenRoutes));
         saveStops();
         publish();
     }
@@ -324,8 +324,13 @@ final class ArrivalStore {
                 String id = item.optString("id");
                 if (id.isEmpty() || !point.valid()) continue;
                 Stop stop = new Stop(id, item.optString("name", id), point, item.optString("feed"));
-                stops.put(id, new SavedStop(stop, item.optString("label", stop.name()),
-                        strings(item.optJSONArray("hidden"))));
+                String nickname = item.optString("nickname", "");
+                if (!item.has("nickname")) {
+                    // Older releases stored the generated label in the same field as a custom label.
+                    String label = item.optString("label", "");
+                    if (!label.equals(Transit.legacyDefaultLabel(stop.name()))) nickname = label;
+                }
+                stops.put(id, new SavedStop(stop, nickname, strings(item.optJSONArray("hidden"))));
             }
         } catch (JSONException ignored) {
             // A corrupt preference is treated as an empty list.
@@ -339,7 +344,7 @@ final class ArrivalStore {
                 Stop stop = saved.stop();
                 rows.put(new JSONObject().put("id", stop.id()).put("name", stop.name()).put("feed", stop.feed())
                         .put("lat", stop.point().latitude()).put("lon", stop.point().longitude())
-                        .put("label", saved.label()).put("hidden", new JSONArray(saved.hiddenRoutes())));
+                        .put("nickname", saved.nickname()).put("hidden", new JSONArray(saved.hiddenRoutes())));
             }
             prefs.edit().putString("stops", rows.toString()).apply();
         } catch (JSONException error) {

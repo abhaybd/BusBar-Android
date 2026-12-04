@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.text.format.DateFormat;
+import android.view.View;
 import android.widget.RemoteViews;
 
 import java.time.Instant;
@@ -29,9 +30,11 @@ public final class ArrivalWidget extends AppWidgetProvider {
 
     private static RemoteViews view(Context context) {
         ArrivalStore.ViewState state = ArrivalStore.get(context).view(Instant.now());
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.arrival_widget);
-        views.setOnClickPendingIntent(R.id.widget_root, TrackingService.openApp(context));
+        Appearance appearance = Appearance.selected(context);
+        RemoteViews views = new RemoteViews(context.getPackageName(), appearance.widgetLayout);
+        views.setOnClickPendingIntent(android.R.id.background, TrackingService.openApp(context));
         Transit.Arrival next = state.next();
+        views.setViewVisibility(R.id.widget_route, next == null ? View.GONE : View.VISIBLE);
         if (state.stop() == null) {
             views.setTextViewText(R.id.widget_stop, "BusBar");
             views.setTextViewText(R.id.widget_departure, "Add a stop");
@@ -45,7 +48,8 @@ public final class ArrivalWidget extends AppWidgetProvider {
                 views.setTextViewText(R.id.widget_status, status);
             } else {
                 String time = DateFormat.getTimeFormat(context).format(Date.from(next.time()));
-                views.setTextViewText(R.id.widget_departure, time + " · " + next.route());
+                views.setTextViewText(R.id.widget_departure, time);
+                views.setTextViewText(R.id.widget_route, context.getString(R.string.widget_route, next.route()));
                 String status = next.live() ? "As of " + DateFormat.getTimeFormat(context)
                         .format(Date.from(state.updated())) : "Scheduled";
                 views.setTextViewText(R.id.widget_status, status);

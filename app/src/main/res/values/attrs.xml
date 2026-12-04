@@ -1,0 +1,9 @@
+<resources>
+    <attr name="busbarSurface" format="color" />
+    <attr name="busbarPanel" format="color" />
+    <attr name="busbarTonal" format="color" />
+    <attr name="busbarOnTonal" format="color" />
+    <attr name="busbarText" format="color" />
+    <attr name="busbarMuted" format="color" />
+    <attr name="busbarOnPrimary" format="color" />
+</resources>

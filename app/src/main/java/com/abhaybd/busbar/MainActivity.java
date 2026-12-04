@@ -7,9 +7,11 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -21,9 +23,11 @@ import android.provider.Settings;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.text.format.DateFormat;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -41,14 +45,6 @@ import java.util.List;
 import java.util.Set;
 
 public final class MainActivity extends Activity {
-    private static final int BACKGROUND = 0xff111518;
-    private static final int PANEL = 0xff1c2326;
-    private static final int HERO = 0xff202a24;
-    private static final int BORDER = 0xff35423a;
-    private static final int TEXT = 0xfff0f4ed;
-    private static final int MUTED = 0xffb6c2b9;
-    private static final int ACCENT = 0xffccf583;
-    private static final int DARK_GREEN = 0xff1b2c16;
     private static final int LOCATION_REQUEST = 3;
     private static final int NOTIFICATION_REQUEST = 4;
 
@@ -80,6 +76,10 @@ public final class MainActivity extends Activity {
     private List<String> shownRows;
     private AlertDialog locating;
     private boolean trackingStartFailed;
+
+    @Override protected void attachBaseContext(Context base) {
+        super.attachBaseContext(Appearance.selected(base).apply(base));
+    }
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -118,7 +118,7 @@ public final class MainActivity extends Activity {
 
     private void buildScreen() {
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(BACKGROUND);
+        root.setBackgroundColor(color(R.attr.busbarSurface));
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
@@ -146,24 +146,24 @@ public final class MainActivity extends Activity {
         LinearLayout header = row();
         ImageView mark = new ImageView(this);
         mark.setImageResource(R.drawable.ic_bus);
-        mark.setImageTintList(ColorStateList.valueOf(DARK_GREEN));
-        mark.setBackground(surface(ACCENT, 12, 0));
+        mark.setImageTintList(ColorStateList.valueOf(color(R.attr.busbarOnPrimary)));
+        mark.setBackground(surface(color(android.R.attr.colorAccent), 24));
         mark.setPadding(dp(9), dp(9), dp(9), dp(9));
         mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         header.addView(mark, new LinearLayout.LayoutParams(dp(42), dp(42)));
-        TextView title = label("BusBar", 25, TEXT, true);
+        TextView title = label("BusBar", 25, color(R.attr.busbarText), true);
         LinearLayout.LayoutParams titleLayout = new LinearLayout.LayoutParams(0, -2, 1);
         titleLayout.setMarginStart(dp(12));
         header.addView(title, titleLayout);
         header.addView(action("Settings", false, this::settings));
         content.addView(header);
 
-        gap(content, 25);
+        gap(content, 18);
         stopRow = row();
         stopPicker = action("", false, this::chooseStop);
         stopPicker.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         stopRow.addView(stopPicker, new LinearLayout.LayoutParams(0, -2, 1));
-        selectionMode = label("", 12, MUTED, false);
+        selectionMode = label("", 12, color(R.attr.busbarMuted), false);
         selectionMode.setGravity(Gravity.END);
         selectionMode.setMaxWidth(dp(108));
         LinearLayout.LayoutParams modeLayout = new LinearLayout.LayoutParams(-2, -2);
@@ -172,20 +172,23 @@ public final class MainActivity extends Activity {
         content.addView(stopRow);
 
         LinearLayout hero = column();
-        hero.setPadding(dp(21), dp(20), dp(21), dp(20));
+        hero.setPadding(dp(24), dp(20), dp(24), dp(22));
         LinearLayout.LayoutParams heroLayout = new LinearLayout.LayoutParams(-1, -2);
         heroLayout.topMargin = dp(12);
-        hero.setBackground(surface(HERO, 22, BORDER));
-        heroRoute = label("", 15, ACCENT, true);
-        hero.addView(heroRoute);
-        gap(hero, 3);
-        heroTime = label("", 44, TEXT, true);
+        hero.setBackground(surface(color(R.attr.busbarTonal), 32));
+        heroRoute = label("", 13, color(R.attr.busbarOnTonal), true);
+        heroRoute.setBackground(surface(color(R.attr.busbarPanel), 20));
+        heroRoute.setPadding(dp(11), dp(5), dp(11), dp(5));
+        hero.addView(heroRoute, new LinearLayout.LayoutParams(-2, -2));
+        gap(hero, 6);
+        heroTime = label("", 48, color(R.attr.busbarOnTonal), true);
+        heroTime.setFontFeatureSettings("tnum");
         heroTime.setLetterSpacing(-0.045f);
         hero.addView(heroTime);
-        heroDestination = label("", 16, TEXT, false);
+        heroDestination = label("", 16, color(R.attr.busbarOnTonal), false);
         hero.addView(heroDestination);
         gap(hero, 10);
-        heroStatus = label("", 13, MUTED, false);
+        heroStatus = label("", 13, color(R.attr.busbarOnTonal), false);
         hero.addView(heroStatus);
         heroAddStop = action("Add a stop", true, this::addStop);
         LinearLayout.LayoutParams addLayout = new LinearLayout.LayoutParams(-2, -2);
@@ -195,15 +198,15 @@ public final class MainActivity extends Activity {
 
         gap(content, 22);
         LinearLayout tracking = column();
-        tracking.setPadding(dp(16), dp(13), dp(16), dp(13));
-        tracking.setBackground(surface(PANEL, 16, 0));
+        tracking.setPadding(dp(18), dp(12), dp(18), dp(15));
+        tracking.setBackground(surface(color(R.attr.busbarPanel), 24));
         LinearLayout trackingRow = row();
-        TextView trackingTitle = label("Arrival notification", 16, TEXT, true);
+        TextView trackingTitle = label("Arrival notification", 16, color(R.attr.busbarText), true);
         trackingRow.addView(trackingTitle, new LinearLayout.LayoutParams(0, -2, 1));
         trackingAction = action("", true, this::toggleTracking);
         trackingRow.addView(trackingAction);
         tracking.addView(trackingRow);
-        trackingDetail = label("", 13, MUTED, false);
+        trackingDetail = label("", 13, color(R.attr.busbarMuted), false);
         tracking.addView(trackingDetail);
         content.addView(tracking);
 
@@ -220,7 +223,7 @@ public final class MainActivity extends Activity {
         sectionLayout.topMargin = dp(21);
         content.addView(departuresSection, sectionLayout);
         LinearLayout section = row();
-        TextView upcoming = label("Upcoming departures", 19, TEXT, true);
+        TextView upcoming = label("Upcoming departures", 19, color(R.attr.busbarText), true);
         section.addView(upcoming, new LinearLayout.LayoutParams(0, -2, 1));
         section.addView(action("Refresh", false, () -> {
             store.refresh(true, null);
@@ -229,13 +232,32 @@ public final class MainActivity extends Activity {
         departuresSection.addView(section);
         arrivals = column();
         departuresSection.addView(arrivals);
-        updateStatus = label("", 12, MUTED, false);
+        updateStatus = label("", 12, color(R.attr.busbarMuted), false);
         LinearLayout.LayoutParams updateLayout = new LinearLayout.LayoutParams(-1, -2);
         updateLayout.topMargin = dp(8);
         departuresSection.addView(updateStatus, updateLayout);
 
         setContentView(root);
+        styleSystemBars();
         root.requestApplyInsets();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void styleSystemBars() {
+        int uiMode = getResources().getConfiguration().uiMode;
+        boolean light = (uiMode & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES;
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                int bars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                controller.setSystemBarsAppearance(light ? bars : 0, bars);
+            }
+        } else {
+            View decor = getWindow().getDecorView();
+            int bars = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            decor.setSystemUiVisibility((decor.getSystemUiVisibility() & ~bars) | (light ? bars : 0));
+        }
     }
 
     private void render() {
@@ -249,11 +271,11 @@ public final class MainActivity extends Activity {
         stopRow.setVisibility(empty ? View.GONE : View.VISIBLE);
         departuresSection.setVisibility(empty ? View.GONE : View.VISIBLE);
         stopPicker.setText(empty ? "" : saved.label() + "  ▾");
-        stopPicker.setContentDescription(empty ? "Choose a stop" : "Current stop: " + saved.label() + ". Change stop");
+        stopPicker.setContentDescription(empty ? "Choose a stop" : "Change stop. Current stop is " + saved.label());
         selectionMode.setText(empty ? "" : store.pinnedStop().isEmpty()
                 ? (store.location() == null ? "Automatic" : "Closest with service") : "Pinned stop");
         heroRoute.setText(hasService ? "Route " + next.route() : "Next departure");
-        heroTime.setTextSize(hasService ? 48 : 33);
+        heroTime.setTextSize(hasService ? 55 : 32);
         heroTime.setText(hasService ? next.countdown(now)
                 : empty ? "Add your first stop" : board.error() != null ? "Feed unavailable"
                 : board.refreshing() && board.updated() == null ? "Checking departures…" : "No departures");
@@ -294,7 +316,7 @@ public final class MainActivity extends Activity {
         shownRows = content;
         arrivals.removeAllViews();
         if (content.isEmpty()) {
-            TextView empty = label("Departures will appear here.", 14, MUTED, false);
+            TextView empty = label("Departures will appear here.", 14, color(R.attr.busbarMuted), false);
             empty.setPadding(dp(2), dp(7), 0, dp(6));
             arrivals.addView(empty);
             return;
@@ -303,19 +325,19 @@ public final class MainActivity extends Activity {
             if (i > 0) gap(arrivals, 6);
             LinearLayout item = row();
             item.setPadding(dp(12), dp(8), dp(12), dp(8));
-            item.setBackground(surface(PANEL, 12, 0));
-            TextView route = label(content.get(i), 14, ACCENT, true);
+            item.setBackground(surface(color(R.attr.busbarPanel), 18));
+            TextView route = label(content.get(i), 14, color(R.attr.busbarOnTonal), true);
             route.setMaxWidth(dp(90));
             route.setGravity(Gravity.CENTER);
-            route.setBackground(surface(HERO, 8, 0));
+            route.setBackground(surface(color(R.attr.busbarTonal), 18));
             route.setPadding(dp(8), dp(5), dp(8), dp(5));
             item.addView(route);
             LinearLayout info = column();
             info.setPadding(dp(12), 0, dp(8), 0);
-            info.addView(label(content.get(i + 1), 14, TEXT, false));
-            info.addView(label(content.get(i + 2), 12, MUTED, false));
+            info.addView(label(content.get(i + 1), 14, color(R.attr.busbarText), false));
+            info.addView(label(content.get(i + 2), 12, color(R.attr.busbarMuted), false));
             item.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
-            item.addView(label(content.get(i + 3), 14, TEXT, true));
+            item.addView(label(content.get(i + 3), 14, color(R.attr.busbarText), true));
             arrivals.addView(item);
         }
     }
@@ -358,11 +380,11 @@ public final class MainActivity extends Activity {
     }
 
     private void editStop(SavedStop stop) {
-        EditText name = input("Short name", stop.label(), InputType.TYPE_CLASS_TEXT);
+        EditText name = input("Display name", stop.label(), InputType.TYPE_CLASS_TEXT);
         new AlertDialog.Builder(this).setTitle(stop.stop().name()).setView(inputFrame(name))
                 .setPositiveButton("Save name", (dialog, which) -> {
                     String text = name.getText().toString().trim();
-                    store.edit(stop.stop().id(), text.isEmpty() ? Transit.shortName(stop.stop().name()) : text,
+                    store.edit(stop.stop().id(), text.equals(stop.stop().name()) ? "" : text,
                             stop.hiddenRoutes());
                 }).setNeutralButton("Routes", (dialog, which) -> routeFilters(stop))
                 .setNegativeButton("Remove", (dialog, which) -> new AlertDialog.Builder(this)
@@ -386,7 +408,7 @@ public final class MainActivity extends Activity {
                 .setMultiChoiceItems(routes.toArray(new String[0]), visible, (dialog, which, checked) -> {
                     if (checked) hidden.remove(routes.get(which));
                     else hidden.add(routes.get(which));
-                }).setPositiveButton("Save", (dialog, which) -> store.edit(saved.stop().id(), saved.label(), hidden))
+                }).setPositiveButton("Save", (dialog, which) -> store.edit(saved.stop().id(), saved.nickname(), hidden))
                 .setNegativeButton("Cancel", null).show();
     }
 
@@ -521,16 +543,38 @@ public final class MainActivity extends Activity {
     }
 
     private void settings() {
+        Appearance appearance = Appearance.selected(this);
         String[] options = {
+                getString(R.string.appearance_setting, getString(appearance.label)),
                 store.apiKey().isEmpty() ? "Transitland API key · Add key" : "Transitland API key · Saved",
                 store.startAtBoot() ? "Resume after restart · On" : "Resume after restart · Off",
                 "Android notification settings"
         };
         new AlertDialog.Builder(this).setTitle("Settings").setItems(options, (dialog, which) -> {
-            if (which == 0) apiKey();
-            else if (which == 1) bootSetting();
-            else notificationSettings();
+            switch (which) {
+                case 0 -> chooseAppearance();
+                case 1 -> apiKey();
+                case 2 -> bootSetting();
+                case 3 -> notificationSettings();
+            }
         }).setNegativeButton("Close", null).show();
+    }
+
+    private void chooseAppearance() {
+        Appearance current = Appearance.selected(this);
+        Appearance[] modes = Appearance.values();
+        String[] labels = new String[modes.length];
+        for (int i = 0; i < modes.length; i++) labels[i] = getString(modes[i].label);
+
+        new AlertDialog.Builder(this).setTitle(R.string.appearance_title)
+                .setSingleChoiceItems(labels, current.ordinal(), (dialog, which) -> {
+                    dialog.dismiss();
+                    Appearance selected = modes[which];
+                    if (selected == current) return;
+                    selected.save(this);
+                    ArrivalWidget.renderAll(this);
+                    recreate();
+                }).setNegativeButton("Close", null).show();
     }
 
     private void apiKey() {
@@ -669,14 +713,16 @@ public final class MainActivity extends Activity {
     }
 
     private TextView action(String value, boolean primary, Runnable onClick) {
-        TextView button = label(value, 14, primary ? DARK_GREEN : TEXT, true);
+        int foreground = color(primary ? R.attr.busbarOnPrimary : R.attr.busbarText);
+        int fill = color(primary ? android.R.attr.colorAccent : R.attr.busbarPanel);
+        TextView button = label(value, 14, foreground, true);
         button.setGravity(Gravity.CENTER);
         button.setMinHeight(dp(48));
-        button.setPadding(dp(13), dp(3), dp(13), dp(3));
+        button.setPadding(dp(15), dp(3), dp(15), dp(3));
         button.setMaxLines(2);
         button.setEllipsize(TextUtils.TruncateAt.END);
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x336e826c),
-                surface(primary ? ACCENT : PANEL, 12, primary ? 0 : BORDER), null));
+        int ripple = 0x24000000 | (foreground & 0x00ffffff);
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(ripple), surface(fill, 24), null));
         button.setOnClickListener(view -> onClick.run());
         button.setFocusable(true);
         button.setAccessibilityDelegate(new View.AccessibilityDelegate() {
@@ -689,11 +735,16 @@ public final class MainActivity extends Activity {
         return button;
     }
 
-    private GradientDrawable surface(int color, int radius, int border) {
+    private int color(int attribute) {
+        TypedValue value = new TypedValue();
+        getTheme().resolveAttribute(attribute, value, true);
+        return value.data;
+    }
+
+    private GradientDrawable surface(int color, int radius) {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(color);
         drawable.setCornerRadius(dp(radius));
-        if (border != 0) drawable.setStroke(dp(1), border);
         return drawable;
     }
 

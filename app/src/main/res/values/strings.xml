@@ -2,4 +2,10 @@
     <string name="app_name">BusBar</string>
     <string name="widget_description">Next departure from your selected BusBar stop</string>
     <string name="widget_placeholder">Next departure</string>
+    <string name="appearance_title">Appearance</string>
+    <string name="appearance_setting">Appearance · %1$s</string>
+    <string name="appearance_system">System</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_dark">Dark</string>
+    <string name="widget_route">Route %1$s</string>
 </resources>

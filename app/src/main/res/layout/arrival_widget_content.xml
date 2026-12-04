@@ -14,8 +14,10 @@
         android:gravity="center_vertical">
 
         <ImageView
+            android:id="@+id/widget_icon"
             android:layout_width="28dp"
             android:layout_height="28dp"
+            android:layout_marginEnd="8dp"
             android:background="@drawable/widget_badge"
             android:padding="6dp"
             android:src="@drawable/ic_bus"
@@ -27,7 +29,6 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="8dp"
             android:text="@string/app_name"
             android:textColor="?attr/busbarOnTonal"
             android:fontFamily="sans-serif-medium"
@@ -43,19 +44,35 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:gravity="center_vertical"
-        android:text="@string/widget_placeholder"
         android:textColor="?attr/busbarOnTonal"
         android:fontFamily="sans-serif-medium"
         android:fontFeatureSettings="tnum"
-        android:letterSpacing="-0.04"
+        android:letterSpacing="-0.025"
         android:autoSizeTextType="uniform"
-        android:autoSizeMinTextSize="16sp"
-        android:autoSizeMaxTextSize="42sp"
+        android:autoSizeMinTextSize="14sp"
+        android:autoSizeMaxTextSize="28sp"
+        android:autoSizeStepGranularity="1sp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/widget_message"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:text="@string/widget_placeholder"
+        android:textColor="?attr/busbarOnTonal"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="13sp"
+        android:autoSizeMaxTextSize="20sp"
         android:autoSizeStepGranularity="1sp"
         android:ellipsize="end"
         android:maxLines="1" />
 
     <LinearLayout
+        android:id="@+id/widget_footer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"

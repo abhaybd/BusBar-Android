@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">BusBar</string>
+    <string name="widget_description">Next departure from your selected BusBar stop</string>
+    <string name="widget_placeholder">Next departure</string>
+</resources>

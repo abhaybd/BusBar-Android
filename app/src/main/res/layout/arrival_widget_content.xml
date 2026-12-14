@@ -65,11 +65,11 @@
         android:text="@string/widget_placeholder"
         android:textColor="?attr/busbarOnTonal"
         android:autoSizeTextType="uniform"
-        android:autoSizeMinTextSize="13sp"
+        android:autoSizeMinTextSize="12sp"
         android:autoSizeMaxTextSize="20sp"
         android:autoSizeStepGranularity="1sp"
         android:ellipsize="end"
-        android:maxLines="1" />
+        android:maxLines="2" />
 
     <LinearLayout
         android:id="@+id/widget_footer"

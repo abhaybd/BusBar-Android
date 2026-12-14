@@ -25,12 +25,17 @@ public final class TrackingService extends Service {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable update = this::updateNotification;
+    private final Runnable stateChanged = () -> {
+        handler.removeCallbacks(update);
+        handler.post(update);
+    };
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             if (!store.tracking() || !canNotify(TrackingService.this)) {
                 pause(TrackingService.this);
                 return;
             }
+            if (stopOutsideRadius()) return;
             store.refresh(false, null);
             updateNotification();
             ArrivalWidget.renderAll(TrackingService.this);
@@ -65,6 +70,7 @@ public final class TrackingService extends Service {
     static boolean start(Context context, boolean useLocation) {
         createChannel(context);
         if (!canNotify(context)) return false;
+        if (ArrivalStore.get(context).outOfRange()) return true;
         try {
             context.startForegroundService(new Intent(context, TrackingService.class)
                     .putExtra(USE_LOCATION, useLocation));
@@ -91,11 +97,11 @@ public final class TrackingService extends Service {
         manager = getSystemService(NotificationManager.class);
         location = new DeviceLocation(this, null);
         createChannel(this);
-        store.observe(update);
+        store.observe(stateChanged);
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (!store.tracking() || !canNotify(this)) {
+        if (!store.tracking() || !canNotify(this) || (intent == null && store.outOfRange())) {
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -121,6 +127,7 @@ public final class TrackingService extends Service {
                 foreground = true;
                 if (requestLocation && Build.VERSION.SDK_INT < 29) usingLocation = location.start(false);
             }
+            if (stopOutsideRadius()) return START_NOT_STICKY;
             handler.removeCallbacks(tick);
             handler.post(tick);
         }
@@ -128,7 +135,7 @@ public final class TrackingService extends Service {
     }
 
     private void updateNotification() {
-        if (!foreground || !store.tracking() || !canNotify(this)) return;
+        if (!foreground || !store.tracking() || !canNotify(this) || stopOutsideRadius()) return;
         Presentation latest = presentation();
         if (!latest.equals(shown)) {
             shown = latest;
@@ -136,10 +143,24 @@ public final class TrackingService extends Service {
         }
     }
 
+    private boolean stopOutsideRadius() {
+        if (!store.outOfRange()) return false;
+        handler.removeCallbacks(tick);
+        location.stop();
+        usingLocation = false;
+        if (foreground) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            foreground = false;
+        }
+        stopSelf();
+        return true;
+    }
+
     private Presentation presentation() {
         Instant now = Instant.now();
         ArrivalStore.ViewState state = store.view(now);
-        if (state.stop() == null) return new Presentation("BusBar", "Add a stop to see departures.", "");
+        if (state.stop() == null) return new Presentation("BusBar", state.outOfRange()
+                ? getString(R.string.no_saved_stop_nearby) : "Add a stop to see departures.", "");
         String stop = state.stop().label();
         Transit.Arrival next = state.next();
         if (next == null) {
@@ -185,7 +206,8 @@ public final class TrackingService extends Service {
 
     @Override public void onDestroy() {
         handler.removeCallbacks(tick);
-        store.removeObserver(update);
+        handler.removeCallbacks(update);
+        store.removeObserver(stateChanged);
         location.stop();
         if (foreground) stopForeground(STOP_FOREGROUND_REMOVE);
         super.onDestroy();

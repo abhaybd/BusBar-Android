@@ -49,11 +49,11 @@ public final class MainActivity extends Activity {
     private static final int NOTIFICATION_REQUEST = 4;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable refreshScreen = this::render;
+    private final Runnable refreshScreen = this::onStoreChanged;
     private final Runnable poll = new Runnable() {
         @Override public void run() {
             store.refresh(false, null);
-            render();
+            onStoreChanged();
             handler.postDelayed(this, 15_000);
         }
     };
@@ -76,6 +76,7 @@ public final class MainActivity extends Activity {
     private List<String> shownRows;
     private AlertDialog locating;
     private boolean trackingStartFailed;
+    private boolean wasOutOfRange;
 
     @Override protected void attachBaseContext(Context base) {
         super.attachBaseContext(Appearance.selected(base).apply(base));
@@ -92,14 +93,25 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        store.observe(refreshScreen);
         if (DeviceLocation.allowed(this)) location.start(true);
+        wasOutOfRange = store.outOfRange();
+        store.observe(refreshScreen);
         if (store.tracking()) {
             if (TrackingService.canNotify(this)) {
                 trackingStartFailed = !TrackingService.start(this, true);
             } else TrackingService.pause(this);
         }
         handler.post(poll);
+        render();
+    }
+
+    private void onStoreChanged() {
+        boolean outOfRange = store.outOfRange();
+        boolean returned = wasOutOfRange && !outOfRange;
+        wasOutOfRange = outOfRange;
+        if (returned && store.tracking()) {
+            trackingStartFailed = !TrackingService.start(this, true);
+        }
         render();
     }
 
@@ -267,16 +279,19 @@ public final class MainActivity extends Activity {
         Arrival next = board.next();
         boolean empty = saved == null;
         boolean hasService = next != null;
+        boolean outOfRange = board.outOfRange();
 
         stopRow.setVisibility(empty ? View.GONE : View.VISIBLE);
         departuresSection.setVisibility(empty ? View.GONE : View.VISIBLE);
         stopPicker.setText(empty ? "" : saved.label() + "  ▾");
         stopPicker.setContentDescription(empty ? "Choose a stop" : "Change stop. Current stop is " + saved.label());
-        selectionMode.setText(empty ? "" : store.pinnedStop().isEmpty()
-                ? (store.location() == null ? "Automatic" : "Closest with service") : "Pinned stop");
+        selectionMode.setText(empty ? "" : store.pinnedStop().equals(saved.stop().id())
+                ? "Pinned stop" : store.location() == null ? "Automatic" : "Closest with service");
+        heroRoute.setVisibility(outOfRange ? View.GONE : View.VISIBLE);
         heroRoute.setText(hasService ? "Route " + next.route() : "Next departure");
-        heroTime.setTextSize(hasService ? 55 : 32);
+        heroTime.setTextSize(hasService ? 55 : outOfRange ? 30 : 32);
         heroTime.setText(hasService ? next.countdown(now)
+                : outOfRange ? getString(R.string.no_saved_stop_nearby)
                 : empty ? "Add your first stop" : board.error() != null ? "Feed unavailable"
                 : board.refreshing() && board.updated() == null ? "Checking departures…" : "No departures");
         heroDestination.setText(hasService ? next.headsign() : "");
@@ -284,7 +299,9 @@ public final class MainActivity extends Activity {
         boolean cached = hasService && next.live() && (board.error() != null
                 || board.updated().isBefore(now.minusSeconds(5 * 60)));
         heroStatus.setText(hasService ? (next.live() ? (cached ? "Last prediction" : "Live prediction") : "Scheduled")
-                + "  ·  " + at(next.time()) : empty ? "Save a stop to see the next bus here."
+                + "  ·  " + at(next.time()) : outOfRange
+                ? getString(R.string.outside_stop_radius, store.radiusMiles())
+                : empty ? "Save a stop to see the next bus here."
                 : board.error() != null ? board.error()
                 : board.refreshing() && board.updated() == null ? saved.stop().name()
                 : "No unfiltered departures in the next 3 hours.");
@@ -295,8 +312,9 @@ public final class MainActivity extends Activity {
                 : (hasService && next.live() ? "Updated " : "Feed checked ") + at(board.updated());
         updateStatus.setText(status);
         updateStatus.setVisibility(status.isEmpty() ? View.GONE : View.VISIBLE);
-        trackingAction.setText(store.tracking() ? (!trackingStartFailed ? "Pause" : "Resume") : "Enable");
-        trackingDetail.setText(store.tracking() ? !trackingStartFailed
+        trackingAction.setText(store.tracking() ? (outOfRange || !trackingStartFailed ? "Pause" : "Resume") : "Enable");
+        trackingDetail.setText(store.tracking() ? outOfRange
+                ? getString(R.string.tracking_outside_radius) : !trackingStartFailed
                 ? "Showing in your notification shade." : "Tap Resume to restore the arrival notification."
                 : "Keep the next bus in your notification shade.");
         renderRows(board, now);
@@ -546,6 +564,7 @@ public final class MainActivity extends Activity {
         Appearance appearance = Appearance.selected(this);
         String[] options = {
                 getString(R.string.appearance_setting, getString(appearance.label)),
+                getString(R.string.radius_setting, store.radiusMiles()),
                 store.apiKey().isEmpty() ? "Transitland API key · Add key" : "Transitland API key · Saved",
                 store.startAtBoot() ? "Resume after restart · On" : "Resume after restart · Off",
                 "Android notification settings"
@@ -553,11 +572,36 @@ public final class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Settings").setItems(options, (dialog, which) -> {
             switch (which) {
                 case 0 -> chooseAppearance();
-                case 1 -> apiKey();
-                case 2 -> bootSetting();
-                case 3 -> notificationSettings();
+                case 1 -> radiusSetting();
+                case 2 -> apiKey();
+                case 3 -> bootSetting();
+                case 4 -> notificationSettings();
             }
         }).setNegativeButton("Close", null).show();
+    }
+
+    private void radiusSetting() {
+        EditText input = input(getString(R.string.radius_input), Integer.toString(store.radiusMiles()),
+                InputType.TYPE_CLASS_NUMBER);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.radius_title)
+                .setMessage(R.string.radius_description)
+                .setView(inputFrame(input))
+                .setPositiveButton(R.string.radius_save, null)
+                .setNegativeButton(android.R.string.cancel, null).show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            int miles;
+            try {
+                miles = Integer.parseInt(input.getText().toString().trim());
+            } catch (NumberFormatException ignored) {
+                miles = 0;
+            }
+            if (miles <= 0) {
+                input.setError(getString(R.string.radius_invalid));
+                return;
+            }
+            store.setRadiusMiles(miles);
+            dialog.dismiss();
+        });
     }
 
     private void chooseAppearance() {
@@ -597,7 +641,7 @@ public final class MainActivity extends Activity {
     }
 
     private void toggleTracking() {
-        if (store.tracking() && !trackingStartFailed) {
+        if (store.tracking() && (store.outOfRange() || !trackingStartFailed)) {
             TrackingService.pause(this);
             return;
         }

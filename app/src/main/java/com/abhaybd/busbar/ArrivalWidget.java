@@ -79,8 +79,11 @@ public final class ArrivalWidget extends AppWidgetProvider {
         views.setViewVisibility(R.id.widget_route, next == null ? View.GONE : View.VISIBLE);
         if (state.stop() == null) {
             views.setTextViewText(R.id.widget_stop, "BusBar");
-            views.setTextViewText(R.id.widget_message, "Add a stop");
-            views.setTextViewText(R.id.widget_status, "Tap to set up");
+            views.setTextViewText(R.id.widget_message, state.outOfRange()
+                    ? context.getString(R.string.no_saved_stop_nearby) : "Add a stop");
+            views.setTextViewText(R.id.widget_status, state.outOfRange()
+                    ? context.getString(R.string.widget_outside_radius, ArrivalStore.get(context).radiusMiles())
+                    : "Tap to set up");
         } else {
             views.setTextViewText(R.id.widget_stop, state.stop().label());
             if (next == null) {

@@ -29,6 +29,8 @@ import java.util.concurrent.Executors;
 
 final class ArrivalStore {
     static final long POLL_INTERVAL = 45_000;
+    private static final int DEFAULT_RADIUS_MILES = 50;
+    private static final double METERS_PER_MILE = 1_609.344;
     @SuppressLint("StaticFieldLeak") // Only the application context is retained.
     private static ArrivalStore instance;
 
@@ -43,7 +45,7 @@ final class ArrivalStore {
     }
 
     record ViewState(SavedStop stop, List<Arrival> arrivals, Instant updated, String error,
-                     boolean refreshing) {
+                     boolean refreshing, boolean outOfRange) {
         Arrival next() { return arrivals.isEmpty() ? null : arrivals.get(0); }
     }
 
@@ -62,6 +64,7 @@ final class ArrivalStore {
     private String pinnedStop;
     private boolean tracking;
     private boolean startAtBoot;
+    private int radiusMiles;
     private LocatedPoint location;
     private long lastRequest = -POLL_INTERVAL;
     private int revision;
@@ -76,6 +79,7 @@ final class ArrivalStore {
         pinnedStop = prefs.getString("pinned_stop", "");
         tracking = prefs.getBoolean("tracking", false);
         startAtBoot = prefs.getBoolean("start_at_boot", false);
+        radiusMiles = prefs.getInt("radius_miles", DEFAULT_RADIUS_MILES);
         readStops();
         readBoards();
         long time = prefs.getLong("location_time", 0);
@@ -92,6 +96,14 @@ final class ArrivalStore {
     String pinnedStop() { return pinnedStop; }
     boolean tracking() { return tracking; }
     boolean startAtBoot() { return startAtBoot; }
+    int radiusMiles() { return radiusMiles; }
+
+    void setRadiusMiles(int miles) {
+        if (miles <= 0 || radiusMiles == miles) return;
+        radiusMiles = miles;
+        prefs.edit().putInt("radius_miles", miles).apply();
+        publish();
+    }
 
     void setApiKey(String key) {
         key = key.trim();
@@ -172,25 +184,48 @@ final class ArrivalStore {
         publish();
     }
 
+    private boolean withinRadius(SavedStop saved, Point point) {
+        return point == null || saved.stop().point().metersTo(point) <= radiusMiles * METERS_PER_MILE;
+    }
+
+    boolean outOfRange() {
+        return outOfRange(location());
+    }
+
+    private boolean outOfRange(Point point) {
+        if (stops.isEmpty() || point == null) return false;
+        for (SavedStop saved : stops.values()) {
+            if (withinRadius(saved, point)) return false;
+        }
+        return true;
+    }
+
     ViewState view(Instant now) {
+        Point point = location();
+        if (outOfRange(point)) {
+            return new ViewState(null, Collections.emptyList(), null, null, false, true);
+        }
         SavedStop active = stops.get(pinnedStop);
-        if (active == null) {
-            List<SavedStop> eligible = new ArrayList<>();
+        if (active == null || !withinRadius(active, point)) {
+            active = null;
+            List<SavedStop> nearby = new ArrayList<>();
+            List<SavedStop> withDepartures = new ArrayList<>();
             for (SavedStop saved : stops.values()) {
-                if (!upcoming(saved, now).isEmpty()) eligible.add(saved);
+                if (!withinRadius(saved, point)) continue;
+                nearby.add(saved);
+                if (!upcoming(saved, now).isEmpty()) withDepartures.add(saved);
             }
-            if (eligible.isEmpty()) eligible.addAll(stops.values());
-            Point point = location();
+            List<SavedStop> eligible = withDepartures.isEmpty() ? nearby : withDepartures;
             if (!eligible.isEmpty()) {
                 active = point == null ? eligible.get(0) : Collections.min(eligible,
                         Comparator.comparingDouble(saved -> saved.stop().point().metersTo(point)));
             }
         }
-        if (active == null) return new ViewState(null, Collections.emptyList(), null, null, false);
+        if (active == null) return new ViewState(null, Collections.emptyList(), null, null, false, false);
         String id = active.stop().id();
         Board board = boards.get(id);
         return new ViewState(active, upcoming(active, now), board == null ? null : board.updated(),
-                errors.get(id), refreshing);
+                errors.get(id), refreshing, false);
     }
 
     private List<Arrival> upcoming(SavedStop saved, Instant now) {

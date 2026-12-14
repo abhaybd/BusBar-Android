@@ -9,4 +9,14 @@
     <string name="appearance_dark">Dark</string>
     <string name="widget_route">Route %1$s</string>
     <string name="widget_compact_departure">%1$s · %2$s</string>
+    <string name="no_saved_stop_nearby">No saved stop nearby</string>
+    <string name="outside_stop_radius">Add a stop near you or adjust the %1$d mi radius in Settings.</string>
+    <string name="widget_outside_radius">Outside your %1$d mi radius</string>
+    <string name="tracking_outside_radius">Hidden outside your nearby radius. Open BusBar when you’re back nearby.</string>
+    <string name="radius_setting">Nearby radius · %1$d mi</string>
+    <string name="radius_title">Nearby radius</string>
+    <string name="radius_input">Miles</string>
+    <string name="radius_description">Set the maximum distance in miles for showing departures and the arrival notification.</string>
+    <string name="radius_save">Save</string>
+    <string name="radius_invalid">Enter a positive number of miles</string>
 </resources>
